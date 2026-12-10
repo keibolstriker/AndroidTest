@@ -1,0 +1,14 @@
+<resources>
+    <string name="search_title">Personajes</string>
+    <string name="search_subtitle">Descubre personajes de Rick y Morty por su nombre.</string>
+    <string name="search_label">Buscar personaje</string>
+    <string name="search_hint">Por ejemplo, Rick</string>
+    <string name="search_initial">Escribe un nombre para empezar.</string>
+    <string name="search_loading">Buscando personajes…</string>
+    <string name="search_empty">No hay personajes con ese nombre.</string>
+    <string name="search_error">No se pudo completar la búsqueda.</string>
+    <string name="retry">Reintentar</string>
+    <string name="open_detail">Ver ficha</string>
+    <string name="back_to_search">Volver a la búsqueda</string>
+    <string name="species_label">Especie: %1$s</string>
+</resources>
