@@ -11,4 +11,7 @@
     <string name="open_detail">Ver ficha</string>
     <string name="back_to_search">Volver a la búsqueda</string>
     <string name="species_label">Especie: %1$s</string>
+    <string name="status_label">Estado: %1$s</string>
+    <string name="origin_label">Origen: %1$s</string>
+    <string name="detail_error">No se pudo cargar el personaje.</string>
 </resources>

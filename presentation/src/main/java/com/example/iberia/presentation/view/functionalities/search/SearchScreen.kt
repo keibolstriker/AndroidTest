@@ -1,6 +1,5 @@
 package com.example.iberia.presentation.view.functionalities.search
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,42 +20,49 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.iberia.presentation.R
 import com.example.iberia.presentation.common.Dimensions
+import com.example.iberia.presentation.view.functionalities.detail.CharacterDetailScreen
 
 @Composable
-fun SearchApp(viewModel: SearchViewModel = hiltViewModel()) {
-    val query by viewModel.query.collectAsStateWithLifecycle()
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedId by rememberSaveable { mutableIntStateOf(NO_SELECTION) }
-    val selectedCharacter = (uiState as? SearchUiState.Results)
-        ?.characters
-        ?.firstOrNull { it.id == selectedId }
-    BackHandler(enabled = selectedCharacter != null) { selectedId = NO_SELECTION }
-
+fun SearchApp() {
+    val navController = rememberNavController()
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            if (selectedCharacter == null) {
-                SearchScreen(
-                    query = query,
-                    uiState = uiState,
-                    onQueryChanged = viewModel::onQueryChanged,
-                    onRetry = viewModel::retry,
-                    onCharacterSelected = { selectedId = it.id },
-                )
-            } else {
-                CharacterSummaryScreen(selectedCharacter) { selectedId = NO_SELECTION }
+            NavHost(navController = navController, startDestination = SEARCH_ROUTE) {
+                composable(SEARCH_ROUTE) {
+                    val viewModel: SearchViewModel = hiltViewModel()
+                    val query by viewModel.query.collectAsStateWithLifecycle()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    SearchScreen(
+                        query = query,
+                        uiState = uiState,
+                        onQueryChanged = viewModel::onQueryChanged,
+                        onRetry = viewModel::retry,
+                        onCharacterSelected = { navController.navigate("character/${it.id}") },
+                    )
+                }
+                composable(
+                    route = DETAIL_ROUTE,
+                    arguments = listOf(navArgument(CHARACTER_ID) { type = NavType.IntType }),
+                ) { entry ->
+                    CharacterDetailScreen(
+                        id = entry.arguments?.getInt(CHARACTER_ID) ?: return@composable,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
             }
         }
     }
@@ -132,22 +138,6 @@ private fun CharacterResultCard(character: CharacterViewEntity, onClick: () -> U
 }
 
 @Composable
-private fun CharacterSummaryScreen(character: CharacterViewEntity, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(Dimensions.large)) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_search)) }
-        Spacer(Modifier.height(Dimensions.large))
-        CharacterInitial(character.name, Dimensions.detailAvatar)
-        Spacer(Modifier.height(Dimensions.large))
-        Text(character.name, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(Dimensions.small))
-        Text(
-            stringResource(R.string.species_label, character.species),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-}
-
-@Composable
 private fun CharacterInitial(name: String, size: androidx.compose.ui.unit.Dp) {
     Surface(
         modifier = Modifier.size(size),
@@ -193,4 +183,6 @@ private fun ErrorMessage(onRetry: () -> Unit) {
     }
 }
 
-private const val NO_SELECTION = -1
+private const val SEARCH_ROUTE = "search"
+private const val DETAIL_ROUTE = "character/{id}"
+private const val CHARACTER_ID = "id"

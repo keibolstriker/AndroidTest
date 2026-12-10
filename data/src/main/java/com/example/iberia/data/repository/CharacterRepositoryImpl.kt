@@ -2,7 +2,9 @@ package com.example.iberia.data.repository
 
 import com.example.iberia.data.datasource.CharacterRemoteDataSource
 import com.example.iberia.data.mapper.toBusiness
+import com.example.iberia.data.mapper.toDetailBusiness
 import com.example.iberia.domain.model.CharacterBusiness
+import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import com.example.iberia.domain.repository.CharacterRepository
 import javax.inject.Inject
@@ -45,6 +47,14 @@ class CharacterRepositoryImpl @Inject constructor(
         } catch (error: Exception) {
             SearchResult.NetworkError
         }
+    }
+
+    override suspend fun getCharacter(id: Int): CharacterDetailResult = try {
+        CharacterDetailResult.Success(remote.getCharacter(id).toDetailBusiness())
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        CharacterDetailResult.NetworkError
     }
 
     private data class CacheEntry(val characters: List<CharacterBusiness>, val createdAtMillis: Long)

@@ -3,7 +3,11 @@ package com.example.iberia.data.repository
 import com.example.iberia.data.datasource.CharacterRemoteDataSource
 import com.example.iberia.data.model.CharacterPageResponse
 import com.example.iberia.data.model.CharacterResponse
+import com.example.iberia.data.model.CharacterDetailResponse
+import com.example.iberia.data.model.CharacterOriginResponse
 import com.example.iberia.data.network.CharacterService
+import com.example.iberia.domain.model.CharacterDetailBusiness
+import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -16,6 +20,38 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class CharacterRepositoryImplTest {
+    @Test
+    fun loadsDetailByIdAndMapsOrigin() = runTest {
+        val service = FakeService { page("Rick") }
+        val result = repository(service).getCharacter(2)
+
+        assertEquals(
+            CharacterDetailResult.Success(CharacterDetailBusiness(2, "Morty Smith", "Alive", "Human", "Earth")),
+            result,
+        )
+        assertEquals(2, service.lastDetailId)
+    }
+
+    @Test
+    fun returnsDetailNetworkError() = runTest {
+        val service = FakeService { page("Rick") }
+        service.detailHandler = { throw IOException("offline") }
+
+        assertEquals(CharacterDetailResult.NetworkError, repository(service).getCharacter(2))
+    }
+
+    @Test
+    fun propagatesDetailCancellation() = runTest {
+        val service = FakeService { page("Rick") }
+        service.detailHandler = { throw CancellationException("cancelled") }
+
+        try {
+            repository(service).getCharacter(2)
+            fail("Expected cancellation")
+        } catch (_: CancellationException) {
+        }
+    }
+
     @Test
     fun usesCachedResponseWithinThreeMinutes() = runTest {
         val service = FakeService { page("Rick") }
@@ -98,10 +134,19 @@ class CharacterRepositoryImplTest {
 
     private class FakeService(var handler: suspend FakeService.(String) -> CharacterPageResponse) : CharacterService {
         var calls = 0
+        var lastDetailId: Int? = null
+        var detailHandler: suspend (Int) -> CharacterDetailResponse = { id ->
+            CharacterDetailResponse(id, "Morty Smith", "Alive", "Human", CharacterOriginResponse("Earth"))
+        }
 
         override suspend fun searchCharacters(name: String): CharacterPageResponse {
             calls++
             return handler(name)
+        }
+
+        override suspend fun getCharacter(id: Int): CharacterDetailResponse {
+            lastDetailId = id
+            return detailHandler(id)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.iberia.domain.usecase
 
 import com.example.iberia.domain.model.CharacterBusiness
+import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import com.example.iberia.domain.repository.CharacterRepository
 import kotlinx.coroutines.flow.first
@@ -44,5 +45,7 @@ class SearchCharactersUseCaseTest {
             lastQuery = query
             return response
         }
+
+        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.NetworkError
     }
 }

@@ -1,6 +1,7 @@
 package com.example.iberia.presentation.view.functionalities.search
 
 import com.example.iberia.domain.model.CharacterBusiness
+import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import com.example.iberia.domain.repository.CharacterRepository
 import com.example.iberia.domain.usecase.SearchCharactersUseCase
@@ -83,5 +84,7 @@ class SearchViewModelTest {
             }
             return SearchResult.Success(listOf(CharacterBusiness(2, query, "Human")))
         }
+
+        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.NetworkError
     }
 }
