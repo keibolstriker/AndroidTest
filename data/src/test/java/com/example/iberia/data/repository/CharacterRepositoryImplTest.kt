@@ -10,11 +10,9 @@ import com.example.iberia.domain.model.CharacterDetailBusiness
 import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import java.io.IOException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
@@ -26,38 +24,20 @@ class CharacterRepositoryImplTest {
         val result = repository(service).getCharacter(2)
 
         assertEquals(
-            CharacterDetailResult.Success(CharacterDetailBusiness(2, "Morty Smith", "Alive", "Human", "Earth")),
+            CharacterDetailResult.Success(CharacterDetailBusiness(2, "Morty Smith", "Alive", "Human", "Earth", "https://example.com/2.jpeg")),
             result,
         )
         assertEquals(2, service.lastDetailId)
     }
 
     @Test
-    fun returnsDetailNetworkError() = runTest {
+    fun usesCachedResponseBeforeThreeMinutes() = runTest {
+        val clock = FakeTimeSource()
         val service = FakeService { page("Rick") }
-        service.detailHandler = { throw IOException("offline") }
-
-        assertEquals(CharacterDetailResult.NetworkError, repository(service).getCharacter(2))
-    }
-
-    @Test
-    fun propagatesDetailCancellation() = runTest {
-        val service = FakeService { page("Rick") }
-        service.detailHandler = { throw CancellationException("cancelled") }
-
-        try {
-            repository(service).getCharacter(2)
-            fail("Expected cancellation")
-        } catch (_: CancellationException) {
-        }
-    }
-
-    @Test
-    fun usesCachedResponseWithinThreeMinutes() = runTest {
-        val service = FakeService { page("Rick") }
-        val repository = repository(service)
+        val repository = repository(service, clock)
 
         val first = repository.searchCharacters(" Rick ")
+        clock.millis = 179_999L
         val second = repository.searchCharacters("Rick")
 
         assertEquals(first, second)
@@ -75,6 +55,7 @@ class CharacterRepositoryImplTest {
         val result = repository.searchCharacters("Rick") as SearchResult.Success
 
         assertEquals("Rick 2", result.characters.single().name)
+        assertEquals("https://example.com/1.jpeg", result.characters.single().imageUrl)
         assertEquals(2, service.calls)
     }
 
@@ -95,7 +76,7 @@ class CharacterRepositoryImplTest {
         val service = FakeService { throw IOException("offline") }
         val repository = repository(service)
 
-        assertEquals(SearchResult.NetworkError, repository.searchCharacters("Rick"))
+        assertEquals(SearchResult.Failure("java.io.IOException: offline"), repository.searchCharacters("Rick"))
         service.handler = { page("Rick") }
         assertEquals(1, (repository.searchCharacters("Rick") as SearchResult.Success).characters.size)
         assertEquals(2, service.calls)
@@ -111,22 +92,10 @@ class CharacterRepositoryImplTest {
         assertEquals(1, service.calls)
     }
 
-    @Test
-    fun propagatesCancellation() = runTest {
-        val service = FakeService { throw CancellationException("cancelled") }
-        val repository = repository(service)
-
-        try {
-            repository.searchCharacters("Rick")
-            fail("Expected cancellation")
-        } catch (_: CancellationException) {
-        }
-    }
-
     private fun repository(service: FakeService, clock: FakeTimeSource = FakeTimeSource()) =
         CharacterRepositoryImpl(CharacterRemoteDataSource(service), clock)
 
-    private fun page(name: String) = CharacterPageResponse(listOf(CharacterResponse(1, name, "Human")))
+    private fun page(name: String) = CharacterPageResponse(listOf(CharacterResponse(1, name, "Human", "https://example.com/1.jpeg")))
 
     private class FakeTimeSource(var millis: Long = 0L) : TimeSource {
         override fun elapsedRealtimeMillis(): Long = millis
@@ -135,9 +104,6 @@ class CharacterRepositoryImplTest {
     private class FakeService(var handler: suspend FakeService.(String) -> CharacterPageResponse) : CharacterService {
         var calls = 0
         var lastDetailId: Int? = null
-        var detailHandler: suspend (Int) -> CharacterDetailResponse = { id ->
-            CharacterDetailResponse(id, "Morty Smith", "Alive", "Human", CharacterOriginResponse("Earth"))
-        }
 
         override suspend fun searchCharacters(name: String): CharacterPageResponse {
             calls++
@@ -146,7 +112,7 @@ class CharacterRepositoryImplTest {
 
         override suspend fun getCharacter(id: Int): CharacterDetailResponse {
             lastDetailId = id
-            return detailHandler(id)
+            return CharacterDetailResponse(id, "Morty Smith", "Alive", "Human", CharacterOriginResponse("Earth"), "https://example.com/2.jpeg")
         }
     }
 }

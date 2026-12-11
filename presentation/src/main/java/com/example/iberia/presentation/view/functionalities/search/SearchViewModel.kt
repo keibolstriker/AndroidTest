@@ -1,69 +1,85 @@
 package com.example.iberia.presentation.view.functionalities.search
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.iberia.domain.model.SearchResult
 import com.example.iberia.domain.usecase.SearchCharactersUseCase
-import com.example.iberia.presentation.common.BaseViewModel
-import com.example.iberia.presentation.common.SearchDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val searchCharacters: SearchCharactersUseCase,
-    @SearchDispatcher dispatcher: CoroutineDispatcher,
-) : BaseViewModel(dispatcher) {
-    private val mutableQuery = MutableStateFlow("")
-    val query = mutableQuery.asStateFlow()
+) : ViewModel() {
+    private val _query = MutableStateFlow("")
+    val query = _query.asStateFlow()
 
-    private val mutableUiState = MutableStateFlow<SearchUiState>(SearchUiState.Initial)
-    val uiState = mutableUiState.asStateFlow()
+    private val _uiState = MutableStateFlow<SearchUiState>(SearchUiState.Initial)
+    val uiState = _uiState.asStateFlow()
 
-    private val requestVersion = AtomicLong()
+    private var requestVersion = 0L
     private var searchJob: Job? = null
 
     fun onQueryChanged(value: String) {
         searchJob?.cancel()
-        val version = requestVersion.incrementAndGet()
-        mutableQuery.value = value
-        mutableUiState.value = SearchUiState.Initial
-        if (value.isBlank()) return
 
-        searchJob = launch {
-            delay(DEBOUNCE_MILLIS)
+        val version = ++requestVersion
+
+        _query.value = value
+
+        _uiState.value = SearchUiState.Initial
+
+        if (value.trim().length < MIN_QUERY_LENGTH) return
+
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_CLICK_DELAY)
             performSearch(value, version)
         }
     }
 
     fun retry() {
-        val value = mutableQuery.value
-        if (value.isBlank()) return
+        val value = _query.value
+        if (value.trim().length < MIN_QUERY_LENGTH) return
         searchJob?.cancel()
-        val version = requestVersion.incrementAndGet()
-        searchJob = launch { performSearch(value, version) }
+        val version = ++requestVersion
+        searchJob = viewModelScope.launch { performSearch(value, version) }
     }
 
     private suspend fun performSearch(value: String, version: Long) {
-        if (version != requestVersion.get()) return
-        mutableUiState.value = SearchUiState.Loading
+        if (version != requestVersion) return
+
+        _uiState.value = SearchUiState.Loading
+
         searchCharacters(value).collect { result ->
-            if (version != requestVersion.get()) return@collect
-            mutableUiState.value = when (result) {
+
+            if (version != requestVersion) return@collect
+
+            _uiState.value = when (result) {
+
                 is SearchResult.Success -> {
-                    if (result.characters.isEmpty()) SearchUiState.Empty
-                    else SearchUiState.Results(result.characters.map { it.toViewEntity() })
+
+                    if (result.characters.isEmpty()) {
+
+                        SearchUiState.Empty
+                    } else {
+                        SearchUiState.Results(
+                            characters = result.characters.map {
+                                it.toViewEntity()
+                            })
+                    }
                 }
-                SearchResult.NetworkError -> SearchUiState.Error
+                is SearchResult.Failure -> SearchUiState.Error
             }
         }
     }
 
     private companion object {
-        const val DEBOUNCE_MILLIS = 300L
+        const val SEARCH_CLICK_DELAY = 300L
+        const val MIN_QUERY_LENGTH = 3
     }
 }

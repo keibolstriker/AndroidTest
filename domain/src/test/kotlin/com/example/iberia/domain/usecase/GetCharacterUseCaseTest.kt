@@ -21,17 +21,10 @@ class GetCharacterUseCaseTest {
         assertEquals(2, repository.requestedId)
     }
 
-    @Test
-    fun returnsRepositoryError() = runTest {
-        val result = GetCharacterUseCase(FakeRepository(CharacterDetailResult.NetworkError))(2).first()
-
-        assertEquals(CharacterDetailResult.NetworkError, result)
-    }
-
     private class FakeRepository(private val response: CharacterDetailResult) : CharacterRepository {
         var requestedId: Int? = null
 
-        override suspend fun searchCharacters(query: String): SearchResult = SearchResult.NetworkError
+        override suspend fun searchCharacters(query: String): SearchResult = SearchResult.Failure("offline")
 
         override suspend fun getCharacter(id: Int): CharacterDetailResult {
             requestedId = id

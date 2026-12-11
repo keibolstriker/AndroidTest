@@ -8,4 +8,5 @@ fun CharacterDetailBusiness.toViewEntity(): CharacterDetailViewEntity = Characte
     status = status,
     species = species,
     origin = origin,
+    imageUrl = imageUrl,
 )

@@ -10,7 +10,13 @@ class SearchCharactersUseCase @Inject constructor(
     private val repository: CharacterRepository,
 ) : UseCaseFlow<String, SearchResult>() {
     override fun run(params: String): Flow<SearchResult> = flow {
+
         val query = params.trim()
-        emit(if (query.isEmpty()) SearchResult.Success(emptyList()) else repository.searchCharacters(query))
+
+        emit(if (query.length < MIN_QUERY_LENGTH) SearchResult.Success(emptyList()) else repository.searchCharacters(query))
+    }
+
+    private companion object {
+        const val MIN_QUERY_LENGTH = 3
     }
 }

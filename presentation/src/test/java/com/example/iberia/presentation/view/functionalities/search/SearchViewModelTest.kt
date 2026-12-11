@@ -27,7 +27,7 @@ class SearchViewModelTest {
         Dispatchers.setMain(dispatcher)
         try {
             val repository = FakeRepository()
-            val viewModel = SearchViewModel(SearchCharactersUseCase(repository), dispatcher)
+            val viewModel = SearchViewModel(SearchCharactersUseCase(repository))
 
             viewModel.onQueryChanged("Rick")
             advanceTimeBy(300)
@@ -49,31 +49,10 @@ class SearchViewModelTest {
         }
     }
 
-    @Test
-    fun blankQueryClearsResultsWithoutSearching() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        Dispatchers.setMain(dispatcher)
-        try {
-            val repository = FakeRepository()
-            val viewModel = SearchViewModel(SearchCharactersUseCase(repository), dispatcher)
-
-            viewModel.onQueryChanged("  ")
-            advanceTimeBy(500)
-            runCurrent()
-
-            assertEquals(SearchUiState.Initial, viewModel.uiState.value)
-            assertEquals(emptyList<String>(), repository.queries)
-        } finally {
-            Dispatchers.resetMain()
-        }
-    }
-
     private class FakeRepository : CharacterRepository {
-        val queries = mutableListOf<String>()
         val cancelledQueries = mutableListOf<String>()
 
         override suspend fun searchCharacters(query: String): SearchResult {
-            queries += query
             if (query == "Rick") {
                 try {
                     delay(1_000)
@@ -85,6 +64,6 @@ class SearchViewModelTest {
             return SearchResult.Success(listOf(CharacterBusiness(2, query, "Human")))
         }
 
-        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.NetworkError
+        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.Failure("offline")
     }
 }

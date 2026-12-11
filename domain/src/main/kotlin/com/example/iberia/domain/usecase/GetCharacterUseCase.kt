@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.flow
 class GetCharacterUseCase @Inject constructor(
     private val repository: CharacterRepository,
 ) : UseCaseFlow<Int, CharacterDetailResult>() {
-    override fun run(params: Int): Flow<CharacterDetailResult> = flow {
-        emit(repository.getCharacter(params))
+
+    override fun run(params: Int): Flow<CharacterDetailResult> =
+        flow {
+            emit(repository.getCharacter(params))
     }
 }

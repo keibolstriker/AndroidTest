@@ -6,4 +6,5 @@ data class CharacterDetailViewEntity(
     val status: String,
     val species: String,
     val origin: String,
+    val imageUrl: String? = null,
 )

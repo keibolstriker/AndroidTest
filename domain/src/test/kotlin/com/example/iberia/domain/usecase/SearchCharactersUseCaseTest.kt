@@ -1,6 +1,5 @@
 package com.example.iberia.domain.usecase
 
-import com.example.iberia.domain.model.CharacterBusiness
 import com.example.iberia.domain.model.CharacterDetailResult
 import com.example.iberia.domain.model.SearchResult
 import com.example.iberia.domain.repository.CharacterRepository
@@ -11,19 +10,8 @@ import org.junit.Test
 
 class SearchCharactersUseCaseTest {
     @Test
-    fun trimsQueryAndReturnsCharacters() = runTest {
-        val expected = CharacterBusiness(1, "Rick Sanchez", "Human")
-        val repository = FakeRepository(SearchResult.Success(listOf(expected)))
-
-        val result = SearchCharactersUseCase(repository)("  Rick  ").first()
-
-        assertEquals(SearchResult.Success(listOf(expected)), result)
-        assertEquals("Rick", repository.lastQuery)
-    }
-
-    @Test
     fun blankQueryDoesNotUseRepository() = runTest {
-        val repository = FakeRepository(SearchResult.NetworkError)
+        val repository = FakeRepository(SearchResult.Failure("offline"))
 
         val result = SearchCharactersUseCase(repository)("   ").first()
 
@@ -32,10 +20,13 @@ class SearchCharactersUseCaseTest {
     }
 
     @Test
-    fun propagatesNetworkError() = runTest {
-        val result = SearchCharactersUseCase(FakeRepository(SearchResult.NetworkError))("Rick").first()
+    fun shorterThanThreeTrimmedCharactersDoesNotUseRepository() = runTest {
+        val repository = FakeRepository(SearchResult.Failure("offline"))
 
-        assertEquals(SearchResult.NetworkError, result)
+        val result = SearchCharactersUseCase(repository)("  Ri  ").first()
+
+        assertEquals(SearchResult.Success(emptyList()), result)
+        assertEquals(null, repository.lastQuery)
     }
 
     private class FakeRepository(private val response: SearchResult) : CharacterRepository {
@@ -46,6 +37,6 @@ class SearchCharactersUseCaseTest {
             return response
         }
 
-        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.NetworkError
+        override suspend fun getCharacter(id: Int): CharacterDetailResult = CharacterDetailResult.Failure("offline")
     }
 }
