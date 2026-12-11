@@ -1,4 +1,4 @@
-# Iberia
+# AndroidTest
 
 Aplicación Android para buscar personajes de [The Rick and Morty API](https://rickandmortyapi.com/documentation) y abrir su ficha con imagen, estado, especie y origen.
 
