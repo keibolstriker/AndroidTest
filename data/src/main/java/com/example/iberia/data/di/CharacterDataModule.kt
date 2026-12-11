@@ -1,6 +1,5 @@
 package com.example.iberia.data.di
 
-import com.example.iberia.data.BuildConfig
 import com.example.iberia.data.network.CharacterService
 import com.example.iberia.data.repository.CharacterRepositoryImpl
 import com.example.iberia.data.repository.SystemTimeSource
@@ -25,10 +24,12 @@ abstract class CharacterDataModule {
     abstract fun bindTimeSource(implementation: SystemTimeSource): TimeSource
 
     companion object {
+        private const val BASE_URL = "https://rickandmortyapi.com/api/"
+
         @Provides
         @Singleton
         fun provideCharacterService(): CharacterService = Retrofit.Builder()
-            .baseUrl(BuildConfig.BASE_URL)
+            .baseUrl(BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(CharacterService::class.java)

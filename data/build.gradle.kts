@@ -10,11 +10,6 @@ android {
 
     defaultConfig {
         minSdk = 24
-        buildConfigField("String", "BASE_URL", "\"${providers.gradleProperty("rickAndMortyBaseUrl").get()}\"")
-    }
-
-    buildFeatures {
-        buildConfig = true
     }
 
     compileOptions {

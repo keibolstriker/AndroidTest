@@ -4,7 +4,7 @@ Aplicación Android para buscar personajes de [The Rick and Morty API](https://r
 
 ## Ejecutar
 
-Se necesita JDK 17, Android Studio compatible con AGP 9.1.1, Android SDK 37 y conexión a Internet. Abrir el proyecto y sincronizar Gradle. La URL de la API está en `gradle.properties`.
+Se necesita JDK 17, Android Studio compatible con AGP 9.1.1, Android SDK 37 y conexión a Internet. Abrir el proyecto y sincronizar Gradle. La URL pública de la API se define junto a Retrofit en `CharacterDataModule.kt`.
 
 ```bash
 ./gradlew :app:assembleDebug
