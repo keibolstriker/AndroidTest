@@ -19,17 +19,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.iberia.presentation.R
 import com.example.iberia.presentation.common.Dimensions
 import com.example.iberia.presentation.common.CharacterPortrait
 
 @Composable
 fun SearchScreen(
+    onCharacterSelected: (CharacterViewEntity) -> Unit,
+    viewModel: SearchViewModel = hiltViewModel(),
+) {
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    SearchContent(
+        query = query,
+        uiState = uiState,
+        onQueryChanged = viewModel::onQueryChanged,
+        onRetry = viewModel::retry,
+        onCharacterSelected = onCharacterSelected,
+    )
+}
+
+@Composable
+private fun SearchContent(
     query: String,
     uiState: SearchUiState,
     onQueryChanged: (String) -> Unit,
